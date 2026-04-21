@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus - Gestão Financeira</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --picpay: #21d366;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+        }
+
+        h1 { text-align: center; color: var(--primary); letter-spacing: 2px; }
+
+        .balance-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+        }
+
+        .balance-card h2 { font-size: 0.9rem; opacity: 0.7; margin: 0; }
+        .balance-card #total-balance { font-size: 2.5rem; margin: 10px 0; }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .income { color: var(--success); }
+        .expense { color: var(--danger); }
+
+        .form-group {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: none;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        input, select { background: #334155; color: white; }
+
+        button {
+            background: var(--primary);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover { opacity: 0.9; transform: translateY(-2px); }
+
+        .history {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        ul { list-style: none; padding: 0; }
+
+        li {
+            background: #334155;
+            margin-bottom: 10px;
+            padding: 12px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .delete-btn {
+            background: var(--danger);
+            width: auto;
+            padding: 5px 10px;
+            margin: 0;
+            font-size: 0.8rem;
+        }
+
+        /* Seção Apoiar */
+        .support-section {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border: 1px dashed var(--primary);
+        }
+
+        .support-btn {
+            background: var(--picpay);
+            text-decoration: none;
+            display: block;
+            color: white;
+            font-weight: bold;
+            padding: 12px;
+            border-radius: 8px;
+            transition: 0.3s;
+        }
+
+        .support-btn:hover {
+            filter: brightness(1.1);
+            transform: scale(1.02);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>NEXUS</h1>
+
+    <div class="balance-card">
+        <h2>Saldo Atual</h2>
+        <div id="total-balance">R$ 0,00</div>
+    </div>
+
+    <div class="stats">
+        <div class="stat-box">
+            <small>Entradas</small>
+            <div id="income-display" class="income">+ R$ 0,00</div>
+        </div>
+        <div class="stat-box">
+            <small>Saídas</small>
+            <div id="expense-display" class="expense">- R$ 0,00</div>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <h3>Nova Transação</h3>
+        <input type="text" id="desc" placeholder="Ex: Salário, Almoço...">
+        <input type="number" id="amount" placeholder="Valor (Ex: 150.00)">
+        <select id="type">
+            <option value="income">Entrada</option>
+            <option value="expense">Saída</option>
+        </select>
+        <button onclick="addTransaction()">Adicionar</button>
+    </div>
+
+    <div class="history">
+        <h3>Histórico</h3>
+        <ul id="transaction-list"></ul>
+    </div>
+
+    <div class="support-section">
+        <h3>Gostou do App?</h3>
+        <p style="font-size: 0.8rem; margin-bottom: 15px; opacity: 0.8;">Contribua para manter o Nexus evoluindo.</p>
+        <a href="https://link.picpay.com/p/177655536169e4156155430" target="_blank" class="support-btn">
+            Apoiar Projeto
+        </a>
+    </div>
+</div>
+
+<script>
+    const list = document.getElementById('transaction-list');
+    const totalDisplay = document.getElementById('total-balance');
+    const incomeDisplay = document.getElementById('income-display');
+    const expenseDisplay = document.getElementById('expense-display');
+
+    let transactions = JSON.parse(localStorage.getItem('nexus_data')) || [];
+
+    function updateValues() {
+        const amounts = transactions.map(t => t.type === 'income' ? t.amount : -t.amount);
+        
+        const total = amounts.reduce((acc, item) => (acc += item), 0).toFixed(2);
+        const income = amounts.filter(item => item > 0).reduce((acc, item) => (acc += item), 0).toFixed(2);
+        const expense = (amounts.filter(item => item < 0).reduce((acc, item) => (acc += item), 0) * -1).toFixed(2);
+
+        totalDisplay.innerText = `R$ ${total}`;
+        incomeDisplay.innerText = `+ R$ ${income}`;
+        expenseDisplay.innerText = `- R$ ${expense}`;
+        
+        totalDisplay.style.color = total >= 0 ? '#22c55e' : '#ef4444';
+    }
+
+    function addTransaction() {
+        const desc = document.getElementById('desc').value;
+        const amount = document.getElementById('amount').value;
+        const type = document.getElementById('type').value;
+
+        if (desc.trim() === '' || amount.trim() === '') {
+            alert('Por favor, preencha todos os campos!');
+            return;
+        }
+
+        const transaction = {
+            id: Math.floor(Math.random() * 100000),
+            desc,
+            amount: parseFloat(amount),
+            type
+        };
+
+        transactions.push(transaction);
+        init();
+        saveToLocalStorage();
+
+        document.getElementById('desc').value = '';
+        document.getElementById('amount').value = '';
+    }
+
+    function removeTransaction(id) {
+        transactions = transactions.filter(t => t.id !== id);
+        saveToLocalStorage();
+        init();
+    }
+
+    function addTransactionDOM(transaction) {
+        const item = document.createElement('li');
+        const sign = transaction.type === 'income' ? '+' : '-';
+        const colorClass = transaction.type === 'income' ? 'income' : 'expense';
+
+        item.innerHTML = `
+            <span>${transaction.desc}</span>
+            <span class="${colorClass}">${sign} R$ ${transaction.amount.toFixed(2)}</span>
+            <button class="delete-btn" onclick="removeTransaction(${transaction.id})">X</button>
+        `;
+        list.appendChild(item);
+    }
+
+    function saveToLocalStorage() {
+        localStorage.setItem('nexus_data', JSON.stringify(transactions));
+    }
+
+    function init() {
+        list.innerHTML = '';
+        transactions.forEach(addTransactionDOM);
+        updateValues();
+    }
+
+    init();
+</script>
+
+</body>
+</html>
